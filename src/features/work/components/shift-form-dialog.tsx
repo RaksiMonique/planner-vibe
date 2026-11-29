@@ -11,7 +11,7 @@ import { SubmitButton } from '@/components/shared/submit-button';
 import { fieldErrors, hasFieldError } from '@/features/life-segments/components/field-errors';
 import { NativeSelect } from '@/features/tasks/components/native-select';
 import type { ActionResult } from '@/lib/action-result';
-import { moveWith } from '@/lib/dates';
+import { followStart } from '@/lib/dates';
 import { createShiftAction, updateShiftAction } from '../actions';
 import type { ShiftKindRow, ShiftRow } from '../queries';
 import {
@@ -87,7 +87,8 @@ function ShiftForm({
     ? newKindCountsAs
     : (chosenKind?.countsAs ?? (kindChoice as ShiftKind));
   const [firstDay, setFirstDay] = useState(shift?.date ?? defaultDate);
-  const [lastDay, setLastDay] = useState(shift?.endDate ?? '');
+  // Starts on the first day so its picker opens there; a last day equal to the first means a single day.
+  const [lastDay, setLastDay] = useState(shift?.endDate ?? shift?.date ?? defaultDate);
   const [repeatUnit, setRepeatUnit] = useState<ShiftRepeatUnit>(
     shift && shift.repeatEvery > 0 ? shift.repeatUnit : 'none'
   );
@@ -123,7 +124,7 @@ function ShiftForm({
               onChange={(e) => {
                 const next = e.target.value;
                 // The block keeps its length when its first day moves.
-                setLastDay((current) => moveWith(current, firstDay, next));
+                setLastDay((current) => followStart(current, firstDay, next));
                 setFirstDay(next);
               }}
               required

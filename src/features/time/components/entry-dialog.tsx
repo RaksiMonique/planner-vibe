@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
+import { endAfterStart } from '@/features/calendar/times';
 import { Trash2Icon } from 'lucide-react';
 import {
   AlertDialog,
@@ -96,6 +97,25 @@ function EntryForm({
 }) {
   const [state, action] = useActionState(saveEntry, null);
   const [deleting, setDeleting] = useState(false);
+  const [start, setStartValue] = useState(values.startedAt ?? '');
+  const [end, setEndValue] = useState(values.endedAt ?? '');
+  const [minutes, setMinutesValue] = useState(values.durationMinutes ?? '');
+  // The end opens on the start and keeps its length when the start moves. An
+  // end time and a duration are alternatives: setting one clears the other.
+  const setStart = (next: string) => {
+    setEndValue((current) =>
+      next && (current || !minutes) ? endAfterStart(current, start, next) : current
+    );
+    setStartValue(next);
+  };
+  const setEnd = (next: string) => {
+    setEndValue(next);
+    if (next) setMinutesValue('');
+  };
+  const setMinutes = (next: string) => {
+    setMinutesValue(next);
+    if (next) setEndValue('');
+  };
   const handled = useRef<typeof state>(null);
 
   useEffect(() => {
@@ -142,7 +162,8 @@ function EntryForm({
               id="entry-start"
               name="startedAt"
               type="datetime-local"
-              defaultValue={values.startedAt ?? ''}
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
               required
             />
             <FieldError errors={fieldErrors(state, 'startedAt')} />
@@ -153,7 +174,9 @@ function EntryForm({
               id="entry-end"
               name="endedAt"
               type="datetime-local"
-              defaultValue={values.endedAt ?? ''}
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              min={start || undefined}
             />
             <FieldError errors={fieldErrors(state, 'endedAt')} />
           </Field>
@@ -166,7 +189,8 @@ function EntryForm({
             type="number"
             min={1}
             max={1440}
-            defaultValue={values.durationMinutes ?? ''}
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
           />
           <FieldDescription>Used when no end time is given.</FieldDescription>
           <FieldError errors={fieldErrors(state, 'durationMinutes')} />

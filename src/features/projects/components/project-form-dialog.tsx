@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useDateRange } from '@/components/shared/use-date-range';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -99,6 +100,7 @@ export function ProjectForm({
     null
   );
 
+  const dates = useDateRange(project?.startDate ?? '', project?.dueDate ?? '');
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {project && <input type="hidden" name="id" value={project.id} />}
@@ -142,7 +144,8 @@ export function ProjectForm({
               id="project-start"
               type="date"
               name="startDate"
-              defaultValue={project?.startDate ?? ''}
+              value={dates.start}
+              onChange={(e) => dates.setStart(e.target.value)}
             />
             <FieldError errors={fieldErrors(state, 'startDate')} />
           </Field>
@@ -152,7 +155,9 @@ export function ProjectForm({
               id="project-due"
               type="date"
               name="dueDate"
-              defaultValue={project?.dueDate ?? ''}
+              value={dates.end}
+              onChange={(e) => dates.setEnd(e.target.value)}
+              min={dates.start || undefined}
             />
             <FieldError errors={fieldErrors(state, 'dueDate')} />
           </Field>

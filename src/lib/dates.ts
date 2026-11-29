@@ -72,3 +72,13 @@ export function moveWith(key: string, previous: string, next: string): string {
   const days = differenceInCalendarDays(parseISO(next), parseISO(previous));
   return toDateKey(addDays(parseISO(key), days));
 }
+
+/**
+ * The end of a date range after its start changed: an empty end takes the new
+ * start, so its picker opens there rather than on today; a set end keeps its
+ * distance. Clearing the start leaves the end alone.
+ */
+export function followStart(end: string, previousStart: string, nextStart: string): string {
+  if (!nextStart) return end;
+  return end ? moveWith(end, previousStart, nextStart) : nextStart;
+}

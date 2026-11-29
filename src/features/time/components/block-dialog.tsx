@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
+import { endAfterStart } from '@/features/calendar/times';
 import { ClockIcon, Trash2Icon } from 'lucide-react';
 import {
   AlertDialog,
@@ -110,7 +111,18 @@ function BlockForm({
   onLogTime: (values: BlockDialogValues) => void;
 }) {
   const [state, action] = useActionState(saveBlock, null);
-  const [duration, setDuration] = useState(values.duration ?? '60');
+  const [duration, setDurationValue] = useState(values.duration ?? '60');
+  const [start, setStartValue] = useState(values.startsAt ?? '');
+  const [end, setEnd] = useState(values.endsAt ?? '');
+  // The custom end opens on the start and keeps its length when the start moves.
+  const setStart = (next: string) => {
+    setEnd((current) => (next ? endAfterStart(current, start, next) : current));
+    setStartValue(next);
+  };
+  const setDuration = (next: string) => {
+    if (next === 'custom' && !end && start) setEnd(endAfterStart('', '', start));
+    setDurationValue(next);
+  };
   const [deleting, setDeleting] = useState(false);
   const handled = useRef<typeof state>(null);
 
@@ -185,7 +197,8 @@ function BlockForm({
               id="block-start"
               name="startsAt"
               type="datetime-local"
-              defaultValue={values.startsAt ?? ''}
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
               required
             />
             <FieldError errors={fieldErrors(state, 'startsAt')} />
@@ -216,7 +229,9 @@ function BlockForm({
               id="block-end"
               name="endsAt"
               type="datetime-local"
-              defaultValue={values.endsAt ?? ''}
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              min={start || undefined}
               required
             />
             <FieldError errors={fieldErrors(state, 'endsAt')} />

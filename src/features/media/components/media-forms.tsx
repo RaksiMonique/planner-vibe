@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useDateRange } from '@/components/shared/use-date-range';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -123,6 +124,7 @@ function ItemForm({
   }, null);
   const [kind, setKind] = useState<MediaKind>(item?.kind ?? defaultKind);
   const statusLabels = kind === 'book' ? BOOK_STATUS_LABELS : STATUS_LABELS;
+  const dates = useDateRange(item?.startedOn ?? '', item?.finishedOn ?? '');
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {item && <input type="hidden" name="id" value={item.id} />}
@@ -222,7 +224,8 @@ function ItemForm({
               id="media-started"
               name="startedOn"
               type="date"
-              defaultValue={item?.startedOn ?? ''}
+              value={dates.start}
+              onChange={(e) => dates.setStart(e.target.value)}
             />
           </Field>
           <Field data-invalid={hasFieldError(state, 'finishedOn')}>
@@ -231,7 +234,9 @@ function ItemForm({
               id="media-finished"
               name="finishedOn"
               type="date"
-              defaultValue={item?.finishedOn ?? ''}
+              value={dates.end}
+              onChange={(e) => dates.setEnd(e.target.value)}
+              min={dates.start || undefined}
             />
             <FieldError errors={fieldErrors(state, 'finishedOn')} />
           </Field>

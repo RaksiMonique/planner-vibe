@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useDateRange } from '@/components/shared/use-date-range';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -226,6 +227,7 @@ function CourseForm({
 }) {
   const [state, formAction] = useForm(course ? updateCourseAction : createCourseAction, close);
   const defaultSubject = subjects.find((s) => s.id === (course?.subjectId ?? defaultSubjectId));
+  const dates = useDateRange(course?.startDate ?? '', course?.dueDate ?? '');
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {course && <input type="hidden" name="id" value={course.id} />}
@@ -317,7 +319,8 @@ function CourseForm({
               id="course-start"
               name="startDate"
               type="date"
-              defaultValue={course?.startDate ?? ''}
+              value={dates.start}
+              onChange={(e) => dates.setStart(e.target.value)}
             />
           </Field>
           <Field data-invalid={hasFieldError(state, 'dueDate')}>
@@ -326,7 +329,9 @@ function CourseForm({
               id="course-due"
               name="dueDate"
               type="date"
-              defaultValue={course?.dueDate ?? ''}
+              value={dates.end}
+              onChange={(e) => dates.setEnd(e.target.value)}
+              min={dates.start || undefined}
             />
             <FieldError errors={fieldErrors(state, 'dueDate')} />
           </Field>

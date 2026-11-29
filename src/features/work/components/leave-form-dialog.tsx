@@ -10,7 +10,7 @@ import { SubmitButton } from '@/components/shared/submit-button';
 import { fieldErrors, hasFieldError } from '@/features/life-segments/components/field-errors';
 import { NativeSelect } from '@/features/tasks/components/native-select';
 import type { ActionResult } from '@/lib/action-result';
-import { moveWith } from '@/lib/dates';
+import { followStart } from '@/lib/dates';
 import { createLeaveAction, updateLeaveAction } from '../actions';
 import type { LeavePeriod } from '../queries';
 import {
@@ -113,7 +113,7 @@ function LeaveForm({
               onChange={(e) => {
                 const next = e.target.value;
                 // The leave keeps its length when its start moves.
-                setEnd((current) => moveWith(current, start, next));
+                setEnd((current) => followStart(current, start, next));
                 setStart(next);
               }}
               required

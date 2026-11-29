@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useDateRange } from '@/components/shared/use-date-range';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -90,6 +91,7 @@ function ProductForm({
     onWishlist: product?.onWishlist ?? defaults?.onWishlist ?? false,
   };
 
+  const dates = useDateRange(product?.openedOn ?? '', product?.expiresOn ?? '');
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {product && <input type="hidden" name="id" value={product.id} />}
@@ -179,7 +181,8 @@ function ProductForm({
               id="product-opened"
               name="openedOn"
               type="date"
-              defaultValue={product?.openedOn ?? ''}
+              value={dates.start}
+              onChange={(e) => dates.setStart(e.target.value)}
             />
           </Field>
           <Field>
@@ -188,7 +191,9 @@ function ProductForm({
               id="product-expires"
               name="expiresOn"
               type="date"
-              defaultValue={product?.expiresOn ?? ''}
+              value={dates.end}
+              onChange={(e) => dates.setEnd(e.target.value)}
+              min={dates.start || undefined}
             />
           </Field>
         </div>

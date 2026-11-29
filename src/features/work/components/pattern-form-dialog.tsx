@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useDateRange } from '@/components/shared/use-date-range';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -75,6 +76,7 @@ function PatternForm({
     if (result.ok) close();
     return result;
   }, null);
+  const range = useDateRange(pattern?.startDate ?? '', pattern?.endDate ?? '');
   const [days, setDays] = useState<PatternDayInput[]>(() =>
     pattern && pattern.cycle.length > 0
       ? pattern.cycle.map((d) => ({ kind: d.kind, label: d.label, start: d.start, end: d.end }))
@@ -126,7 +128,8 @@ function PatternForm({
               id="pattern-start"
               name="startDate"
               type="date"
-              defaultValue={pattern?.startDate ?? ''}
+              value={range.start}
+              onChange={(e) => range.setStart(e.target.value)}
             />
             <FieldDescription>Leave empty for no start.</FieldDescription>
             <FieldError errors={fieldErrors(state, 'startDate')} />
@@ -137,9 +140,13 @@ function PatternForm({
               id="pattern-end"
               name="endDate"
               type="date"
-              defaultValue={pattern?.endDate ?? ''}
+              value={range.end}
+              onChange={(e) => range.setEnd(e.target.value)}
+              min={range.start || undefined}
             />
-            <FieldDescription>Leave empty to keep going.</FieldDescription>
+            <FieldDescription>
+              Leave empty, or the same as the start, to keep going.
+            </FieldDescription>
             <FieldError errors={fieldErrors(state, 'endDate')} />
           </Field>
         </div>

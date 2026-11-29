@@ -87,6 +87,8 @@ test('a shift can cover several days and come back every week', async ({ page, i
   await page.getByRole('button', { name: 'Add shift' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('First day').fill(day(0));
+  // The last day starts on the first day, so its picker opens there rather than on today.
+  await expect(dialog.getByLabel('Last day')).toHaveValue(day(0));
   // A last day before the first is called out at once and cannot be saved.
   await dialog.getByLabel('Last day').fill(day(-1));
   await expect(dialog.getByText('The last day must be on or after the first.')).toBeVisible();

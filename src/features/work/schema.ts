@@ -85,7 +85,12 @@ export const patternInput = z
   .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, {
     path: ['endDate'],
     message: PATTERN_END_AFTER_START,
-  });
+  })
+  // The form starts the end on the start day so its picker opens there; left there, it means open-ended.
+  .transform((v) => ({
+    ...v,
+    endDate: v.endDate && v.endDate === v.startDate ? undefined : v.endDate,
+  }));
 export type PatternInput = z.infer<typeof patternInput>;
 
 export const LAST_DAY_AFTER_FIRST = 'The last day must be on or after the first.';
@@ -177,7 +182,9 @@ export const shiftInput = z
         ctx.addIssue({ code: 'custom', path: ['repeatUntil'], message: REPEAT_UNTIL_AFTER_FIRST });
       }
     }
-  });
+  })
+  // The form starts the last day on the first so its picker opens there; left there, it is a single day.
+  .transform((v) => ({ ...v, endDate: v.endDate === v.date ? undefined : v.endDate }));
 export type ShiftInput = z.infer<typeof shiftInput>;
 
 export const leaveInput = z

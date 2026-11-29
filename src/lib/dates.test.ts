@@ -6,6 +6,7 @@ import {
   todayInZone,
   weekDays,
   weekRange,
+  followStart,
   moveWith,
 } from './dates';
 
@@ -75,5 +76,18 @@ describe('moveWith', () => {
     expect(moveWith('', '2027-05-03', '2027-05-10')).toBe('');
     expect(moveWith('2027-05-05', '', '2027-05-10')).toBe('2027-05-05');
     expect(moveWith('2027-05-05', '2027-05-03', '')).toBe('2027-05-05');
+  });
+});
+
+describe('followStart', () => {
+  it('fills an empty end with the new start', () => {
+    expect(followStart('', '', '2027-05-10')).toBe('2027-05-10');
+    expect(followStart('', '2027-05-03', '2027-05-10')).toBe('2027-05-10');
+  });
+  it('keeps a set end at the same distance', () => {
+    expect(followStart('2027-05-05', '2027-05-03', '2027-05-10')).toBe('2027-05-12');
+  });
+  it('leaves the end alone when the start is cleared', () => {
+    expect(followStart('2027-05-05', '2027-05-03', '')).toBe('2027-05-05');
   });
 });

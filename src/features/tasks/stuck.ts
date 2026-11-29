@@ -10,6 +10,8 @@ export type StuckCheck = {
   dueDate: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** A task that renews a vehicle paper waits on the paper, so it is never "stuck". */
+  vehicleDocumentId?: string | null;
 };
 
 /**
@@ -18,7 +20,7 @@ export type StuckCheck = {
  * out what is in the way usually loosens it (task-sheet.tsx, "Write it out").
  */
 export function isStuck(task: StuckCheck, todayKey: string): boolean {
-  if (task.status === 'done') return false;
+  if (task.status === 'done' || task.vehicleDocumentId) return false;
   const today = parseISO(todayKey);
   if (task.dueDate) {
     return differenceInCalendarDays(today, parseISO(task.dueDate)) >= STUCK_OVERDUE_DAYS;

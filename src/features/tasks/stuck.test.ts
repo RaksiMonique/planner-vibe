@@ -11,6 +11,12 @@ const base = {
 };
 
 describe('isStuck', () => {
+  it('never calls a renewal task stuck, however overdue the paper is', () => {
+    expect(isStuck({ ...base, dueDate: '2026-11-01', vehicleDocumentId: 'doc-1' }, today)).toBe(
+      false
+    );
+  });
+
   it('is never stuck once done', () => {
     expect(isStuck({ ...base, status: 'done', dueDate: '2026-11-01' }, today)).toBe(false);
   });

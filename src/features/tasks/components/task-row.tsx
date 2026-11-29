@@ -94,9 +94,13 @@ export function TaskRow({
       )}
       {blocked && <BlockedBadge blockedBy={task.blockedBy} />}
       {stuck && !done && !compact && (
-        <span className="text-muted-foreground text-xs" title="It keeps rolling over">
+        <Link
+          href={editHref}
+          className="text-muted-foreground link text-xs"
+          title="It keeps rolling over. Open it to write out what is in the way."
+        >
           Stuck?
-        </span>
+        </Link>
       )}
       {task.isImportant && !compact && (
         <Badge variant="secondary" className="hidden sm:inline-flex">

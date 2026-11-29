@@ -16,6 +16,7 @@ import { ConfirmActionButton } from '@/features/life-segments/components/confirm
 import { listSegments } from '@/features/life-segments/service';
 import { listProjectOptions } from '@/features/projects/queries';
 import { getPreferences } from '@/features/settings/service';
+import { StudySchedule } from '@/features/routines/components/study-schedule';
 import { deleteCourseAction, setCourseStatusAction } from '@/features/study/actions';
 import { AssignmentList } from '@/features/study/components/assignment-list';
 import { LessonList } from '@/features/study/components/lesson-list';
@@ -251,6 +252,14 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             emptyText="No habit studies this course yet. Add one, and the next lesson plus your own plan show wherever you check in."
           />
         </div>
+
+        <StudySchedule
+          userId={user.id}
+          segments={segments}
+          match={{ courseId: course.id }}
+          defaultSegmentId={course.lifeSegmentId}
+          emptyText="No study routine for this course yet. Add one: its steps are the study tasks for each day it comes round, and a day that passes takes them with it."
+        />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="flex flex-col gap-3">

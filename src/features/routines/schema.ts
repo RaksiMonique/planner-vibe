@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { needsAnchor, REPEAT_KEYS, REPEATS } from './schedule';
 
-export const ROUTINE_KINDS = ['morning', 'evening', 'custom', 'skincare', 'haircare'] as const;
+export const ROUTINE_KINDS = [
+  'morning',
+  'evening',
+  'custom',
+  'skincare',
+  'haircare',
+  'study',
+] as const;
 export type RoutineKind = (typeof ROUTINE_KINDS)[number];
 export const ROUTINE_KIND_LABELS: Record<RoutineKind, string> = {
   morning: 'Morning',
@@ -9,7 +16,22 @@ export const ROUTINE_KIND_LABELS: Record<RoutineKind, string> = {
   custom: 'Custom',
   skincare: 'Skincare',
   haircare: 'Haircare',
+  study: 'Study',
 };
+
+/** The form value for what a study routine belongs to: `course:<id>` or `subject:<id>`. */
+export const studyTargetValue = z
+  .string()
+  .regex(/^(course|subject):[0-9a-f-]{36}$/, 'Choose a course or subject.');
+export type StudyTarget = { courseId: string | null; subjectId: string | null };
+export function parseStudyTarget(value: string | undefined | null): StudyTarget {
+  if (!value) return { courseId: null, subjectId: null };
+  const [kind, id] = value.split(':');
+  return kind === 'course' ? { courseId: id, subjectId: null } : { courseId: null, subjectId: id };
+}
+export function studyTargetOf(r: StudyTarget): string {
+  return r.courseId ? `course:${r.courseId}` : r.subjectId ? `subject:${r.subjectId}` : '';
+}
 
 export { DAY_LABELS, DAY_LONG_LABELS } from './schedule';
 
@@ -46,6 +68,7 @@ export const routineInput = z
     lifeSegmentId: z.uuid('Choose a Life Segment.'),
     repeat: z.enum(REPEAT_KEYS).default('weekly-1'),
     startsOn: dateKeyValue.optional(),
+    studyTarget: studyTargetValue.optional(),
     daysOfWeek: z
       .preprocess(
         (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]),
@@ -79,6 +102,7 @@ export const routineInput = z
     const { frequency, interval } = REPEATS[d.repeat];
     return {
       ...d,
+      ...parseStudyTarget(d.kind === 'study' ? d.studyTarget : undefined),
       frequency,
       interval,
       daysOfWeek: frequency === 'weekly' ? d.daysOfWeek : [],

@@ -13,7 +13,7 @@ import { createFromTemplateAction, deleteRoutineAction, saveAsTemplateAction } f
 import type { RoutineCompletion, RoutineRow } from '../queries';
 import { describeSchedule, needsAnchor, nextDueOn } from '../schedule';
 import { DAY_LABELS, ROUTINE_KIND_LABELS } from '../schema';
-import { RoutineFormDialog, type HabitOption } from './routine-form-dialog';
+import { RoutineFormDialog, type HabitOption, type StudyTargetOption } from './routine-form-dialog';
 import { RoutineHistory } from './routine-history';
 
 export function RoutineCard({
@@ -24,10 +24,12 @@ export function RoutineCard({
   historyKeys,
   todayKey,
   weekStartsOn,
+  studyOptions = [],
 }: {
   routine: RoutineRow;
   segments: SegmentRef[];
   habitOptions: HabitOption[];
+  studyOptions?: StudyTargetOption[];
   completions: RoutineCompletion[];
   historyKeys: string[];
   todayKey: string;
@@ -50,8 +52,10 @@ export function RoutineCard({
           <div className="min-w-0 flex-1">
             <h3 className="font-heading truncate text-lg leading-snug">{routine.name}</h3>
             <p className="text-muted-foreground text-xs">
-              {ROUTINE_KIND_LABELS[routine.kind]} · {routine.segment.name} · {routine.steps.length}{' '}
-              step{routine.steps.length === 1 ? '' : 's'}
+              {ROUTINE_KIND_LABELS[routine.kind]}
+              {routine.course && ` · ${routine.course.title}`}
+              {routine.subject && ` · ${routine.subject.name}`} · {routine.segment.name} ·{' '}
+              {routine.steps.length} step{routine.steps.length === 1 ? '' : 's'}
               {minutes > 0 && ` · ${minutes} min`}
             </p>
           </div>
@@ -59,6 +63,7 @@ export function RoutineCard({
           <RoutineFormDialog
             segments={segments}
             habitOptions={habitOptions}
+            studyOptions={studyOptions}
             routine={routine}
             variant="ghost"
             size="icon-sm"

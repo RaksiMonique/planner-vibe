@@ -29,6 +29,7 @@ export const routineKindEnum = planner.enum('routine_kind', [
   'custom',
   'skincare',
   'haircare',
+  'study',
 ]);
 
 /**
@@ -134,6 +135,9 @@ export const routines = planner.table(
       .references(() => lifeSegments.id, { onDelete: 'restrict' }),
     kind: routineKindEnum('kind').notNull().default('custom'),
     name: text('name').notNull(),
+    /** A study routine belongs to a course or a subject (8.3): its steps are that day's study tasks. */
+    courseId: uuid('course_id').references(() => courses.id, { onDelete: 'set null' }),
+    subjectId: uuid('subject_id').references(() => subjects.id, { onDelete: 'set null' }),
     frequency: routineFrequencyEnum('frequency').notNull().default('weekly'),
     /** Every N weeks or months; 1 is every time. */
     interval: integer('interval').notNull().default(1),
@@ -156,6 +160,8 @@ export const routines = planner.table(
     index('routines_search_idx').using('gin', t.search),
     index('routines_user_kind_idx').on(t.userId, t.kind),
     index('routines_event_idx').on(t.eventId),
+    index('routines_course_idx').on(t.courseId),
+    index('routines_subject_idx').on(t.subjectId),
     ...ownerPolicies('routines'),
   ]
 );

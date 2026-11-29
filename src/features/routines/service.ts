@@ -3,7 +3,15 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { db } from '@/db';
-import { habits, lifeSegments, routineCompletions, routineSteps, routines } from '@/db/schema';
+import {
+  courses,
+  habits,
+  lifeSegments,
+  routineCompletions,
+  routineSteps,
+  routines,
+  subjects,
+} from '@/db/schema';
 import { listCalendars } from '@/features/calendar/queries';
 import { WEEKDAY_CODES } from '@/features/calendar/recurrence';
 import { eventInput } from '@/features/calendar/schema';
@@ -39,6 +47,20 @@ async function assertOwned(userId: string, input: RoutineInput) {
     and(eq(lifeSegments.id, input.lifeSegmentId), eq(lifeSegments.userId, userId))
   );
   if (segment === 0) throw new ValidationError('That Life Segment does not exist.');
+  if (input.courseId) {
+    const owned = await db.$count(
+      courses,
+      and(eq(courses.userId, userId), eq(courses.id, input.courseId), isNull(courses.deletedAt))
+    );
+    if (owned === 0) throw new ValidationError('That course does not exist.');
+  }
+  if (input.subjectId) {
+    const owned = await db.$count(
+      subjects,
+      and(eq(subjects.userId, userId), eq(subjects.id, input.subjectId), isNull(subjects.deletedAt))
+    );
+    if (owned === 0) throw new ValidationError('That subject does not exist.');
+  }
   const habitIds = [...new Set(input.steps.flatMap((s) => (s.habitId ? [s.habitId] : [])))];
   if (habitIds.length > 0) {
     const owned = await db.$count(
@@ -55,6 +77,8 @@ function toValues(input: RoutineInput) {
     name: input.name,
     kind: input.kind,
     lifeSegmentId: input.lifeSegmentId,
+    courseId: input.courseId,
+    subjectId: input.subjectId,
     frequency: input.frequency,
     interval: input.interval,
     startsOn: input.startsOn,
@@ -226,6 +250,8 @@ export async function duplicateRoutine(
         name: source.name,
         kind: source.kind,
         lifeSegmentId: source.lifeSegmentId,
+        courseId: source.courseId,
+        subjectId: source.subjectId,
         frequency: source.frequency,
         interval: source.interval,
         startsOn: source.startsOn,

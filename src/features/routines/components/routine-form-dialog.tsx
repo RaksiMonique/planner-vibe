@@ -26,7 +26,16 @@ import { cn } from '@/lib/utils';
 import { createRoutineAction, updateRoutineAction } from '../actions';
 import type { RoutineRow } from '../queries';
 import { needsAnchor, REPEAT_KEYS, REPEATS, repeatKeyOf, type RepeatKey } from '../schedule';
-import { DAY_LABELS, ROUTINE_KIND_LABELS, ROUTINE_KINDS } from '../schema';
+import {
+  DAY_LABELS,
+  ROUTINE_KIND_LABELS,
+  ROUTINE_KINDS,
+  studyTargetOf,
+  type RoutineKind,
+} from '../schema';
+
+/** A course or subject a study routine can belong to. */
+export type StudyTargetOption = { value: string; label: string; group: 'Courses' | 'Subjects' };
 
 export type HabitOption = { id: string; name: string };
 
@@ -44,16 +53,24 @@ const draft = (partial: Partial<StepDraft> = {}): StepDraft => ({
 export function RoutineFormDialog({
   segments,
   habitOptions,
+  studyOptions = [],
   routine,
   defaultSegmentId,
+  defaultKind,
+  defaultStudyTarget,
   trigger,
   variant = 'default',
   size = 'sm',
 }: {
   segments: SegmentRef[];
   habitOptions: HabitOption[];
+  /** Courses and subjects a study routine can belong to. */
+  studyOptions?: StudyTargetOption[];
   routine?: RoutineRow;
   defaultSegmentId?: string;
+  defaultKind?: RoutineKind;
+  /** `course:<id>` or `subject:<id>`, preset when the dialog opens from that page. */
+  defaultStudyTarget?: string;
   trigger: React.ReactNode;
   variant?: React.ComponentProps<typeof Button>['variant'];
   size?: React.ComponentProps<typeof Button>['size'];
@@ -65,7 +82,11 @@ export function RoutineFormDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-lg">
-            {routine ? 'Edit routine' : 'New routine'}
+            {routine
+              ? 'Edit routine'
+              : defaultKind === 'study'
+                ? 'New study routine'
+                : 'New routine'}
           </DialogTitle>
           <DialogDescription>
             Ordered steps you run on chosen days, every few weeks or monthly. A routine can carry an
@@ -75,8 +96,11 @@ export function RoutineFormDialog({
         <RoutineForm
           segments={segments}
           habitOptions={habitOptions}
+          studyOptions={studyOptions}
           routine={routine}
           defaultSegmentId={defaultSegmentId}
+          defaultKind={defaultKind}
+          defaultStudyTarget={defaultStudyTarget}
           onDone={() => setOpen(false)}
         />
       </DialogContent>
@@ -87,16 +111,28 @@ export function RoutineFormDialog({
 function RoutineForm({
   segments,
   habitOptions,
+  studyOptions,
   routine,
   defaultSegmentId,
+  defaultKind,
+  defaultStudyTarget,
   onDone,
 }: {
   segments: SegmentRef[];
   habitOptions: HabitOption[];
+  studyOptions: StudyTargetOption[];
   routine?: RoutineRow;
   defaultSegmentId?: string;
+  defaultKind?: RoutineKind;
+  defaultStudyTarget?: string;
   onDone: () => void;
 }) {
+  const [kind, setKind] = useState<RoutineKind>(routine?.kind ?? defaultKind ?? 'morning');
+  const currentTarget = routine ? studyTargetOf(routine) : (defaultStudyTarget ?? '');
+  const groups = (['Courses', 'Subjects'] as const).map((group) => ({
+    group,
+    options: studyOptions.filter((o) => o.group === group),
+  }));
   const action = routine ? updateRoutineAction : createRoutineAction;
   const [state, formAction] = useActionState(
     async (prev: ActionResult | null, formData: FormData) => {
@@ -171,7 +207,8 @@ function RoutineForm({
             <ChoiceSelect
               id="routine-kind"
               name="kind"
-              defaultValue={routine?.kind ?? 'morning'}
+              value={kind}
+              onValueChange={(v) => setKind(v as RoutineKind)}
               options={ROUTINE_KINDS.map((k) => ({ value: k, label: ROUTINE_KIND_LABELS[k] }))}
             />
           </Field>
@@ -185,6 +222,36 @@ function RoutineForm({
             <FieldError errors={fieldErrors(state, 'lifeSegmentId')} />
           </Field>
         </div>
+        {kind === 'study' && (
+          <Field data-invalid={hasFieldError(state, 'studyTarget')}>
+            <FieldLabel htmlFor="routine-study-target">Course or subject</FieldLabel>
+            <NativeSelect
+              id="routine-study-target"
+              name="studyTarget"
+              defaultValue={currentTarget}
+              required
+            >
+              <option value="">Choose…</option>
+              {groups.map(
+                (g) =>
+                  g.options.length > 0 && (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+              )}
+            </NativeSelect>
+            <FieldDescription>
+              The steps are that day&apos;s study tasks. A day that passes takes them with it; the
+              next due day starts clean.
+            </FieldDescription>
+            <FieldError errors={fieldErrors(state, 'studyTarget')} />
+          </Field>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="routine-repeat">Repeats</FieldLabel>

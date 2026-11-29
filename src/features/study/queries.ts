@@ -227,3 +227,25 @@ export async function getRunningStudySession(userId: string): Promise<SessionRow
     ? { ...row.session, subjectName: row.subjectName, courseTitle: row.courseTitle }
     : null;
 }
+
+/** Active courses and live subjects a study routine can belong to, for the routine form. */
+export async function listStudyTargets(
+  userId: string
+): Promise<Array<{ value: string; label: string; group: 'Courses' | 'Subjects' }>> {
+  const [courseRows, subjectRows] = await Promise.all([
+    listCourses(userId, { status: 'active' }),
+    listSubjects(userId),
+  ]);
+  return [
+    ...courseRows.map((c) => ({
+      value: `course:${c.id}`,
+      label: c.title,
+      group: 'Courses' as const,
+    })),
+    ...subjectRows.map((s) => ({
+      value: `subject:${s.id}`,
+      label: s.name,
+      group: 'Subjects' as const,
+    })),
+  ];
+}

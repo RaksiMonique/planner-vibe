@@ -24,6 +24,7 @@ import { ConfirmActionButton } from '@/features/life-segments/components/confirm
 import { listSegments } from '@/features/life-segments/service';
 import { listProjectOptions } from '@/features/projects/queries';
 import { getPreferences } from '@/features/settings/service';
+import { StudySchedule } from '@/features/routines/components/study-schedule';
 import { deleteSubjectAction, setSubjectArchivedAction } from '@/features/study/actions';
 import { AssignmentList } from '@/features/study/components/assignment-list';
 import { PomodoroTimer } from '@/features/study/components/pomodoro-timer';
@@ -242,13 +243,21 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
           </Link>
         </div>
 
-        <LinkedHabits
-          userId={user.id}
-          segments={segments}
-          match={{ kinds: ['course', 'subject'] }}
-          title="Study habits"
-          emptyText="No study habit yet. On a course page, add a habit for it: when study time comes, the habit tells you what to do."
-        />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <StudySchedule
+            userId={user.id}
+            segments={segments}
+            match={{ all: true }}
+            emptyText="No study routine yet. A study routine is a set of study tasks for a course or subject that comes round daily, on chosen days, or every few weeks, and starts clean each time."
+          />
+          <LinkedHabits
+            userId={user.id}
+            segments={segments}
+            match={{ kinds: ['course', 'subject'] }}
+            title="Study habits"
+            emptyText="No study habit yet. On a course page, add a habit for it: when study time comes, the habit tells you what to do."
+          />
+        </div>
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">

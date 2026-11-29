@@ -17,6 +17,7 @@ import {
   listRoutinesWithCompletions,
 } from '@/features/routines/queries';
 import { ROUTINE_KIND_LABELS } from '@/features/routines/schema';
+import { listStudyTargets } from '@/features/study/queries';
 import { getPreferences } from '@/features/settings/service';
 import { requireUser } from '@/lib/auth';
 import { toDateKey, todayInZone } from '@/lib/dates';
@@ -28,10 +29,11 @@ const HISTORY_DAYS = 14;
 
 export default async function RoutinesPage() {
   const user = await requireUser();
-  const [segments, prefs, habits] = await Promise.all([
+  const [segments, prefs, habits, studyOptions] = await Promise.all([
     listSegments(user.id),
     getPreferences(user.id),
     listHabits(user.id),
+    listStudyTargets(user.id),
   ]);
   const today = todayInZone(prefs.timeZone);
   const todayKey = toDateKey(today);
@@ -52,6 +54,7 @@ export default async function RoutinesPage() {
     <RoutineFormDialog
       segments={segments}
       habitOptions={habitOptions}
+      studyOptions={studyOptions}
       trigger={
         <>
           <PlusIcon data-icon="inline-start" />
@@ -130,6 +133,7 @@ export default async function RoutinesPage() {
                     routine={r}
                     segments={segments}
                     habitOptions={habitOptions}
+                    studyOptions={studyOptions}
                     completions={completions.filter((c) => c.routineId === r.id)}
                     historyKeys={historyKeys}
                     todayKey={todayKey}
@@ -150,6 +154,7 @@ export default async function RoutinesPage() {
                     routine={r}
                     segments={segments}
                     habitOptions={habitOptions}
+                    studyOptions={studyOptions}
                     completions={[]}
                     historyKeys={historyKeys}
                     todayKey={todayKey}

@@ -5,6 +5,7 @@ import { goalProjects, goals, projects } from '@/db/schema';
 import { getSegmentById } from '@/features/life-segments/service';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { canBeChildOf, computeGoalProgress, type Horizon } from './progress';
+import type { ProjectLink } from './inherited-links';
 import type { GoalInput } from './schema';
 
 export type Goal = typeof goals.$inferSelect;
@@ -226,6 +227,14 @@ export async function listLinkedProjectIds(userId: string, goalId: string): Prom
     .from(goalProjects)
     .where(and(eq(goalProjects.userId, userId), eq(goalProjects.goalId, goalId)));
   return rows.map((r) => r.projectId);
+}
+
+/** Every goal-project link of the user, for inherited-links.ts. */
+export async function listProjectLinks(userId: string): Promise<ProjectLink[]> {
+  return db
+    .select({ goalId: goalProjects.goalId, projectId: goalProjects.projectId })
+    .from(goalProjects)
+    .where(eq(goalProjects.userId, userId));
 }
 
 export async function listLinkedGoalIds(userId: string, projectId: string): Promise<string[]> {

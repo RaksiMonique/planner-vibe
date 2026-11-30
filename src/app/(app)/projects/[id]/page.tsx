@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/shared/page-header';
 import { SegmentBadge } from '@/components/shared/segment-badge';
 import { listGoalOptions, listGoals, listMilestones } from '@/features/goals/queries';
-import { listLinkedGoalIds } from '@/features/goals/service';
+import { goalsSupportedBy } from '@/features/goals/inherited-links';
+import { listProjectLinks } from '@/features/goals/service';
 import { ConfirmActionButton } from '@/features/life-segments/components/confirm-action-button';
 import { TaskPreviewList } from '@/features/life-segments/components/task-preview-list';
 import { listSegments } from '@/features/life-segments/service';
@@ -32,18 +33,19 @@ export default async function ProjectPage({ params }: PageProps<'/projects/[id]'
   const project = await getProject(user.id, id);
   if (!project) notFound();
 
-  const [milestones, segments, goalOptions, openProjects, allGoals, linkedIds, tasks, prefs] =
+  const [milestones, segments, goalOptions, openProjects, allGoals, links, tasks, prefs] =
     await Promise.all([
       listMilestones(user.id, { projectId: id }),
       listSegments(user.id),
       listGoalOptions(user.id),
       listProjectOptions(user.id),
       listGoals(user.id, { status: 'all' }),
-      listLinkedGoalIds(user.id, id),
+      listProjectLinks(user.id),
       listTasks(user.id, { projectId: id, status: 'all' }),
       getPreferences(user.id),
     ]);
-  const linkedGoals = allGoals.filter((g) => linkedIds.includes(g.id));
+  const linkedIds = links.filter((l) => l.projectId === id).map((l) => l.goalId);
+  const supported = goalsSupportedBy(id, allGoals, links);
   // A new goal started here must be able to tick this project even once it is done.
   const projectOptions = openProjects.some((p) => p.id === project.id)
     ? openProjects
@@ -140,7 +142,7 @@ export default async function ProjectPage({ params }: PageProps<'/projects/[id]'
             <LinkedGoals
               projectId={project.id}
               lifeSegmentId={project.lifeSegmentId}
-              linked={linkedGoals}
+              linked={supported}
               options={goalOptions}
               segments={segments}
               projectOptions={projectOptions}

@@ -15,8 +15,10 @@ import { GoalFormDialog } from '@/features/goals/components/goal-form-dialog';
 import { LinkedProjects } from '@/features/goals/components/linked-projects';
 import { buildAncestorChain } from '@/features/goals/grouping';
 import { getGoal, listGoalOptions, listGoals, listMilestones } from '@/features/goals/queries';
+import { HORIZON_ORDER } from '@/features/goals/progress';
 import { GOAL_STATUS_LABELS, HORIZON_LABELS } from '@/features/goals/schema';
-import { listLinkedProjectIds } from '@/features/goals/service';
+import { projectsSupporting } from '@/features/goals/inherited-links';
+import { listProjectLinks } from '@/features/goals/service';
 import { LinkedHabits } from '@/features/habits/components/linked-habits';
 import { GoalTimeline } from '@/features/horizons/components/goal-timeline';
 import { collectSubtree } from '@/features/horizons/timeline';
@@ -48,7 +50,7 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
     goalOptions,
     projectOptions,
     allProjects,
-    linkedIds,
+    links,
     tasks,
     prefs,
   ] = await Promise.all([
@@ -59,14 +61,20 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
     listGoalOptions(user.id),
     listProjectOptions(user.id),
     listProjects(user.id, { status: 'all' }),
-    listLinkedProjectIds(user.id, id),
+    listProjectLinks(user.id),
     listTasks(user.id, { goalId: id }),
     getPreferences(user.id),
   ]);
   const ancestors = buildAncestorChain(id, allGoals);
   const subtree = collectSubtree(id, allGoals);
   const horizonGoals = [...ancestors, ...subtree];
-  const linkedProjects = allProjects.filter((p) => linkedIds.includes(p.id));
+  const linkedIds = links.filter((l) => l.goalId === id).map((l) => l.projectId);
+  const supporting = projectsSupporting(id, allGoals, links)
+    .map(({ projectId, via }) => {
+      const project = allProjects.find((p) => p.id === projectId);
+      return project ? { project, via } : null;
+    })
+    .filter((x) => x !== null);
   const todayKey = toDateKey(todayInZone(prefs.timeZone));
   const closed = goal.status === 'achieved' || goal.status === 'abandoned';
   const overdue = !closed && goal.targetDate !== null && goal.targetDate < todayKey;
@@ -186,7 +194,12 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
                   segments={segments}
                   goalOptions={goalOptions}
                   projectOptions={projectOptions}
-                  defaults={{ parentGoalId: goal.id, lifeSegmentId: goal.lifeSegmentId }}
+                  defaults={{
+                    parentGoalId: goal.id,
+                    lifeSegmentId: goal.lifeSegmentId,
+                    // A sub-goal sits one horizon below its parent.
+                    horizon: HORIZON_ORDER[HORIZON_ORDER.indexOf(goal.horizon) + 1],
+                  }}
                   variant="outline"
                   trigger={
                     <>
@@ -221,7 +234,7 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
             <LinkedProjects
               goalId={goal.id}
               lifeSegmentId={goal.lifeSegmentId}
-              linked={linkedProjects}
+              linked={supporting}
               options={projectOptions}
               segments={segments}
               goalOptions={goalOptions}

@@ -8,9 +8,17 @@ import type { ProjectOption, ProjectRow } from '@/features/projects/queries';
 import { linkProjectAction, unlinkProjectAction } from '../actions';
 import type { GoalOption } from '../queries';
 
+export type SupportingProject = {
+  project: ProjectRow;
+  /** The sub-goal the link comes through; null when linked to this goal itself. */
+  via: { id: string; title: string } | null;
+};
+
 /**
  * The projects supporting one goal: link an existing active project, unlink
- * one, or create a new project that starts out linked to this goal.
+ * one, or create a new project that starts out linked to this goal. A project
+ * linked to a goal below this one is listed too, named after that goal, and
+ * is unlinked there (inherited-links.ts).
  */
 export function LinkedProjects({
   goalId,
@@ -22,12 +30,12 @@ export function LinkedProjects({
 }: {
   goalId: string;
   lifeSegmentId: string;
-  linked: ProjectRow[];
+  linked: SupportingProject[];
   options: ProjectOption[];
   segments: SegmentRef[];
   goalOptions: GoalOption[];
 }) {
-  const available = options.filter((o) => !linked.some((l) => l.id === o.id));
+  const available = options.filter((o) => !linked.some((l) => l.project.id === o.id));
   return (
     <div className="flex flex-col gap-3">
       {linked.length === 0 ? (
@@ -36,24 +44,42 @@ export function LinkedProjects({
         </p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {linked.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm">
-              <Link href={`/projects/${p.id}`} className="link min-w-0 flex-1 truncate">
-                {p.title}
-              </Link>
+          {linked.map(({ project: p, via }) => (
+            <li
+              key={p.id}
+              data-slot="linked-project"
+              className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <Link href={`/projects/${p.id}`} className="link truncate">
+                  {p.title}
+                </Link>
+                {via && (
+                  <span className="text-muted-foreground truncate text-xs">
+                    through{' '}
+                    <Link href={`/goals/${via.id}`} className="link">
+                      {via.title}
+                    </Link>
+                  </span>
+                )}
+              </span>
               <span className="text-muted-foreground text-xs tabular-nums">{p.progress}%</span>
-              <form action={unlinkProjectAction}>
-                <input type="hidden" name="goalId" value={goalId} />
-                <input type="hidden" name="projectId" value={p.id} />
-                <Button
-                  type="submit"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Unlink ${p.title}`}
-                >
-                  <Unlink2Icon />
-                </Button>
-              </form>
+              {via ? (
+                <span className="size-6" aria-hidden />
+              ) : (
+                <form action={unlinkProjectAction}>
+                  <input type="hidden" name="goalId" value={goalId} />
+                  <input type="hidden" name="projectId" value={p.id} />
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Unlink ${p.title}`}
+                  >
+                    <Unlink2Icon />
+                  </Button>
+                </form>
+              )}
             </li>
           ))}
         </ul>

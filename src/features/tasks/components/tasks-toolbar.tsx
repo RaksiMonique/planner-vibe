@@ -2,8 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { PlusIcon } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { GoalOption } from '@/features/goals/queries';
@@ -44,9 +42,6 @@ export function TasksToolbar({
     router.push(`${pathname}?${next.toString()}`);
   }
 
-  const newParams = new URLSearchParams(params.toString());
-  newParams.set('new', '1');
-
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -73,13 +68,6 @@ export function TasksToolbar({
             );
           })}
         </nav>
-        <Link
-          href={`${pathname}?${newParams.toString()}`}
-          className={cn(buttonVariants({ size: 'sm' }), 'ml-auto')}
-        >
-          <PlusIcon data-icon="inline-start" />
-          New task
-        </Link>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {!lockSegment && (

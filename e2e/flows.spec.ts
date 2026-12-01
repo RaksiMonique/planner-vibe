@@ -236,6 +236,19 @@ test('the breadcrumb goes back up and the add button follows the reader', async 
     await expect(dock).toBeVisible();
     await expect(dock.getByRole('button', { name: /new goal/i })).toBeVisible();
   }
+
+  // The Tasks page keeps New task in its header, so the dock carries it too.
+  await page.goto('/tasks?done=1');
+  await expect(page.getByRole('link', { name: 'New task' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const tasksTall = await page.evaluate(
+    () => document.body.scrollHeight > window.innerHeight * 1.5
+  );
+  if (tasksTall) {
+    await expect(dock.getByRole('link', { name: 'New task' })).toBeVisible();
+    await dock.getByRole('link', { name: 'New task' }).click();
+    await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible();
+  }
 });
 
 test('an undated task waits in its own matrix box and the No date filter finds it', async ({

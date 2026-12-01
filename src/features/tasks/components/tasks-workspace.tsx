@@ -1,5 +1,8 @@
+import Link from 'next/link';
 import { format } from 'date-fns';
 import { toZonedTime } from 'date-fns-tz';
+import { PlusIcon } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/page-header';
 import { listGoalOptions, listMilestones } from '@/features/goals/queries';
 import type { LifeSegment } from '@/features/life-segments/service';
@@ -7,6 +10,7 @@ import { listSegmentsByUsage } from '@/features/life-segments/service';
 import { listProjectOptions } from '@/features/projects/queries';
 import { getPreferences } from '@/features/settings/service';
 import { toDateKey, todayInZone } from '@/lib/dates';
+import { cn } from '@/lib/utils';
 import {
   countOpenSubtasks,
   type TaskRow as TaskRowData,
@@ -137,9 +141,31 @@ export async function TasksWorkspace({
   };
   const dueTime = editing?.dueAt ? format(toZonedTime(editing.dueAt, prefs.timeZone), 'HH:mm') : '';
 
+  // New task sits in the header so it follows the reader down the page (PageHeader's dock).
+  const newParams = new URLSearchParams(base);
+  newParams.set('new', '1');
+  const newTask = (
+    <Link
+      href={`${basePath}?${newParams.toString()}`}
+      className={cn(buttonVariants({ size: 'sm' }))}
+    >
+      <PlusIcon data-icon="inline-start" />
+      New task
+    </Link>
+  );
+
   return (
     <div>
-      <PageHeader title={title} description={description} actions={actions} />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          <>
+            {actions}
+            {newTask}
+          </>
+        }
+      />
       <TasksToolbar
         view={view}
         segments={segments}

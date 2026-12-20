@@ -26,21 +26,26 @@ export type ViewProps = {
   editHref: (id: string) => string;
 };
 
-/** The subtasks of one parent, indented beneath it so they read as part of it. */
+/**
+ * The subtasks of one parent, indented beneath it so they read as part of it,
+ * each with its own subtasks below it in turn (tree.ts).
+ */
 function Subtasks({
   items,
+  subtasksOf,
   today,
   weekStartsOn,
   editHref,
 }: {
   items: TaskRowData[] | undefined;
+  subtasksOf: Record<string, TaskRowData[]>;
   today: Date;
   weekStartsOn: WeekStartsOn;
   editHref: (id: string) => string;
 }) {
   if (!items?.length) return null;
   return (
-    <ul data-slot="subtasks" className="border-input ml-5 flex flex-col border-l pl-1.5">
+    <ul data-slot="subtasks" className="border-input ml-4 flex flex-col border-l pl-1">
       {items.map((s) => (
         <li key={s.id}>
           <TaskRow
@@ -48,6 +53,13 @@ function Subtasks({
             status={dueStatus(s.dueDate, today, weekStartsOn)}
             editHref={editHref(s.id)}
             compact
+          />
+          <Subtasks
+            items={subtasksOf[s.id]}
+            subtasksOf={subtasksOf}
+            today={today}
+            weekStartsOn={weekStartsOn}
+            editHref={editHref}
           />
         </li>
       ))}
@@ -96,6 +108,7 @@ export function TaskListView({
                 />
                 <Subtasks
                   items={subtasksOf[t.id]}
+                  subtasksOf={subtasksOf}
                   today={today}
                   weekStartsOn={weekStartsOn}
                   editHref={editHref}
@@ -142,6 +155,7 @@ export function TaskBoardView({
                 />
                 <Subtasks
                   items={subtasksOf[t.id]}
+                  subtasksOf={subtasksOf}
                   today={today}
                   weekStartsOn={weekStartsOn}
                   editHref={editHref}
@@ -193,6 +207,7 @@ export function TaskMatrixView({
                 />
                 <Subtasks
                   items={subtasksOf[t.id]}
+                  subtasksOf={subtasksOf}
                   today={today}
                   weekStartsOn={weekStartsOn}
                   editHref={editHref}

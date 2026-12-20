@@ -21,6 +21,7 @@ import { NotFoundError, ValidationError } from '@/lib/errors';
 import { findCycles } from './dependencies';
 import type { Task } from './queries';
 import { buildTaskRrule, dateKeyToUtc, nextOccurrence } from './recurrence';
+import { descendantIds } from './tree';
 import type { TaskInput, WriteItOutInput } from './schema';
 
 export type TaskContext = { timeZone: string; todayKey: string };
@@ -79,6 +80,20 @@ async function assertOwned(userId: string, input: TaskInput, selfId?: string) {
   counts.forEach((c, i) => {
     if (c === 0) throw new ValidationError(`That ${labels[i]} does not exist.`);
   });
+  if (input.parentTaskId && selfId) {
+    const below = await subtreeIds(userId, selfId);
+    if (below.includes(input.parentTaskId))
+      throw new ValidationError('That task already sits below this one.');
+  }
+}
+
+/** The task and every subtask below it, at any depth (tree.ts). */
+async function subtreeIds(userId: string, id: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: tasks.id, parentTaskId: tasks.parentTaskId })
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), isNull(tasks.deletedAt)));
+  return [id, ...descendantIds(id, rows)];
 }
 
 /** The tasks this one waits on must be the user's, not itself, and not already waiting on it. */
@@ -195,14 +210,14 @@ function toValues(input: TaskInput, ctx: TaskContext) {
 /**
  * Subtasks typed into the sheet, one per line: open tasks under the parent
  * in its segment, project, goal and milestone, with no date of their own.
- * A subtask cannot have subtasks, so a new subtask's own lines are ignored.
+ * A subtask can have subtasks of its own (tree.ts).
  */
 async function createSubtasks(
   userId: string,
   parent: Task,
   titles: string[] = []
 ): Promise<Task[]> {
-  if (titles.length === 0 || parent.parentTaskId) return [];
+  if (titles.length === 0) return [];
   return db
     .insert(tasks)
     .values(
@@ -232,8 +247,7 @@ const STUCK_PROMPTS = {
  * "Write it out" for a task that keeps rolling over (stuck.ts): the two
  * answers go into the journal as a reflection dated today, in the task's
  * segment and pointing back at the task; the smallest next step, when given,
- * becomes an open subtask so the task has somewhere to start. A subtask
- * cannot have subtasks, so for one of those only the entry is written.
+ * becomes an open subtask so the task has somewhere to start.
  */
 export async function writeItOut(
   userId: string,
@@ -373,16 +387,14 @@ export async function setTaskStatus(
   return row;
 }
 
-/** Soft delete; subtasks go with their parent. */
+/** Soft delete; subtasks at every depth go with their parent. */
 export async function removeTask(userId: string, id: string): Promise<void> {
   await getTaskOrThrow(userId, id);
-  const now = new Date();
+  const ids = await subtreeIds(userId, id);
   await db
     .update(tasks)
-    .set({ deletedAt: now })
-    .where(
-      and(eq(tasks.userId, userId), sql`(${tasks.id} = ${id} or ${tasks.parentTaskId} = ${id})`)
-    );
+    .set({ deletedAt: new Date() })
+    .where(and(eq(tasks.userId, userId), inArray(tasks.id, ids)));
 }
 
 async function spawnNextOccurrence(userId: string, task: Task, ctx: TaskContext) {

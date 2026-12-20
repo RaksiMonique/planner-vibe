@@ -483,23 +483,21 @@ export function TaskSheet(props: TaskSheetProps) {
               <FieldLabel htmlFor="task-notes">Notes</FieldLabel>
               <Textarea id="task-notes" name="notes" rows={3} defaultValue={task?.notes ?? ''} />
             </Field>
-            {!parentTask && !task?.parentTaskId && (
-              <Field data-invalid={Boolean(fieldErrors(state, 'subtaskTitles'))}>
-                <FieldLabel htmlFor="task-subtasks">
-                  {editing ? 'Add subtasks' : 'Subtasks'}
-                </FieldLabel>
-                <Textarea
-                  id="task-subtasks"
-                  name="subtaskTitles"
-                  rows={3}
-                  placeholder={'One per line\nBook the venue\nSend invitations'}
-                />
-                <FieldDescription>
-                  Each line becomes an open subtask in the same segment and project.
-                </FieldDescription>
-                <FieldError errors={fieldErrors(state, 'subtaskTitles')} />
-              </Field>
-            )}
+            <Field data-invalid={Boolean(fieldErrors(state, 'subtaskTitles'))}>
+              <FieldLabel htmlFor="task-subtasks">
+                {editing ? 'Add subtasks' : 'Subtasks'}
+              </FieldLabel>
+              <Textarea
+                id="task-subtasks"
+                name="subtaskTitles"
+                rows={3}
+                placeholder={'One per line\nBook the venue\nSend invitations'}
+              />
+              <FieldDescription>
+                Each line becomes an open subtask in the same segment and project.
+              </FieldDescription>
+              <FieldError errors={fieldErrors(state, 'subtaskTitles')} />
+            </Field>
           </FieldGroup>
           <div className="flex items-center gap-2">
             <SubmitButton>{editing ? 'Save changes' : 'Add task'}</SubmitButton>
@@ -587,11 +585,9 @@ export function TaskSheet(props: TaskSheetProps) {
                 <Field data-invalid={Boolean(fieldErrors(stuckState, 'nextStep')) || undefined}>
                   <FieldLabel htmlFor="stuck-next-step">What is the smallest next step?</FieldLabel>
                   <Textarea id="stuck-next-step" name="nextStep" rows={2} maxLength={200} />
-                  {!task.parentTaskId && (
-                    <FieldDescription>
-                      It becomes a subtask, so there is somewhere to start.
-                    </FieldDescription>
-                  )}
+                  <FieldDescription>
+                    It becomes a subtask, so there is somewhere to start.
+                  </FieldDescription>
                   <FieldError errors={fieldErrors(stuckState, 'nextStep')} />
                 </Field>
                 <div className="flex items-center gap-2">
@@ -613,7 +609,7 @@ export function TaskSheet(props: TaskSheetProps) {
             )}
           </section>
         )}
-        {task && !task.parentTaskId && (
+        {task && (
           <section className="border-t p-4" data-slot="sheet-subtasks">
             <h3 className="tracking-eyebrow text-muted-foreground mb-2 flex items-center justify-between text-xs uppercase">
               Subtasks

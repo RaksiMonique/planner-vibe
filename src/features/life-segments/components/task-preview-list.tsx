@@ -15,17 +15,17 @@ export function TaskPreviewList({
   allHref,
   limit = 10,
   emptyTitle = 'No open tasks',
+  emptyDescription = 'Tasks you add in Tasks will show up here.',
 }: {
   tasks: TaskRow[];
   todayKey: string;
   allHref: string;
   limit?: number;
   emptyTitle?: string;
+  emptyDescription?: string;
 }) {
   if (tasks.length === 0) {
-    return (
-      <EmptyState title={emptyTitle} description="Tasks you add in Tasks will show up here." />
-    );
+    return <EmptyState title={emptyTitle} description={emptyDescription} />;
   }
   const shown = tasks.slice(0, limit);
   return (

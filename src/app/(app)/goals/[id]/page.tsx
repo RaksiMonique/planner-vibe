@@ -28,7 +28,8 @@ import { listSegments } from '@/features/life-segments/service';
 import { MilestoneList } from '@/features/milestones/components/milestone-list';
 import { listProjectOptions, listProjects } from '@/features/projects/queries';
 import { getPreferences } from '@/features/settings/service';
-import { listTasks } from '@/features/tasks/queries';
+import { TaskSheet } from '@/features/tasks/components/task-sheet';
+import { listBlockerOptions, listTasks } from '@/features/tasks/queries';
 import { requireUser } from '@/lib/auth';
 import { toDateKey, todayInZone } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -36,11 +37,14 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = { title: 'Goal' };
 export const dynamic = 'force-dynamic';
 
-export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
+export default async function GoalPage({ params, searchParams }: PageProps<'/goals/[id]'>) {
   const user = await requireUser();
-  const { id } = await params;
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const goal = await getGoal(user.id, id);
   if (!goal) notFound();
+  // `?new=1` opens the task sheet here, preset to this goal, instead of sending
+  // the user off to Tasks. Saving or closing it drops the parameter again.
+  const isNew = sp.new === '1';
 
   const [
     allGoals,
@@ -53,6 +57,8 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
     links,
     tasks,
     prefs,
+    openMilestones,
+    blockerOptions,
   ] = await Promise.all([
     listGoals(user.id, { status: 'all' }),
     listGoals(user.id, { parentGoalId: id, status: 'all' }),
@@ -64,6 +70,8 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
     listProjectLinks(user.id),
     listTasks(user.id, { goalId: id }),
     getPreferences(user.id),
+    isNew ? listMilestones(user.id, { open: true }) : [],
+    isNew ? listBlockerOptions(user.id) : [],
   ]);
   const ancestors = buildAncestorChain(id, allGoals);
   const subtree = collectSubtree(id, allGoals);
@@ -78,6 +86,10 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
   const todayKey = toDateKey(todayInZone(prefs.timeZone));
   const closed = goal.status === 'achieved' || goal.status === 'abandoned';
   const overdue = !closed && goal.targetDate !== null && goal.targetDate < todayKey;
+  // The picker lists open goals only; a closed goal still has to be selectable here.
+  const sheetGoals = goalOptions.some((g) => g.id === goal.id)
+    ? goalOptions
+    : [goal, ...goalOptions];
 
   return (
     <>
@@ -265,8 +277,18 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
         </div>
 
         <Card className="lg:col-span-3">
-          <CardHeader>
+          <CardHeader className="items-center">
             <CardTitle className="font-heading text-lg">Tasks working towards this goal</CardTitle>
+            <div className="col-start-2 row-start-1 justify-self-end">
+              <Link
+                href={`/goals/${goal.id}?new=1`}
+                scroll={false}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+              >
+                <PlusIcon data-icon="inline-start" />
+                New task
+              </Link>
+            </div>
           </CardHeader>
           <CardContent>
             <TaskPreviewList
@@ -274,10 +296,27 @@ export default async function GoalPage({ params }: PageProps<'/goals/[id]'>) {
               todayKey={todayKey}
               allHref={`/tasks?goal=${goal.id}`}
               emptyTitle="No tasks linked yet"
+              emptyDescription="Add one here, or link a task to this goal from Tasks."
             />
           </CardContent>
         </Card>
       </div>
+      {isNew && (
+        <TaskSheet
+          task={null}
+          subtasks={[]}
+          parentTask={null}
+          segments={segments}
+          projects={projectOptions}
+          goals={sheetGoals}
+          milestones={openMilestones}
+          blockerOptions={blockerOptions}
+          blockedByIds={[]}
+          defaults={{ lifeSegmentId: goal.lifeSegmentId, goalId: goal.id }}
+          dueTime=""
+          todayKey={todayKey}
+        />
+      )}
     </>
   );
 }

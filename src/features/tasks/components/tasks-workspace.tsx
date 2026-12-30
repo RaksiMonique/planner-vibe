@@ -120,6 +120,9 @@ export async function TasksWorkspace({
   ]);
   const parentOf = parentTask ?? ownParent;
 
+  // Filtered to one goal, a new task starts on that goal and in its segment.
+  const filteredGoal = goals.find((g) => g.id === one(sp.goal));
+
   const base = new URLSearchParams();
   for (const [k, v] of Object.entries(sp)) {
     const val = one(v);
@@ -189,8 +192,9 @@ export async function TasksWorkspace({
           blockerOptions={blockerOptions}
           blockedByIds={blockedByIds}
           defaults={{
-            lifeSegmentId: segment?.id ?? parentTask?.lifeSegmentId,
+            lifeSegmentId: segment?.id ?? parentTask?.lifeSegmentId ?? filteredGoal?.lifeSegmentId,
             projectId: one(sp.project) ?? parentTask?.projectId ?? undefined,
+            goalId: filteredGoal?.id,
           }}
           dueTime={dueTime}
           todayKey={toDateKey(today)}

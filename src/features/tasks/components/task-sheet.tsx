@@ -66,7 +66,8 @@ export type TaskSheetProps = {
   blockerOptions: BlockerOption[];
   /** Ids this task currently waits on. */
   blockedByIds: string[];
-  defaults: { lifeSegmentId?: string; projectId?: string };
+  /** Presets for a new task; a goal page passes its own goal. */
+  defaults: { lifeSegmentId?: string; projectId?: string; goalId?: string };
   /** HH:mm of the existing due time in the user's zone, if any. */
   dueTime: string;
   /** yyyy-MM-dd in the user's zone, to tell a stuck task (stuck.ts). */
@@ -114,9 +115,10 @@ export function TaskSheet(props: TaskSheetProps) {
   const [goalId, setGoalId] = useState(
     () =>
       task?.goalId ??
+      defaults.goalId ??
       (defaults.projectId ? (goalForProject(defaults.projectId, projects, goals)?.id ?? '') : '')
   );
-  const [autoGoalId, setAutoGoalId] = useState(task ? '' : goalId);
+  const [autoGoalId, setAutoGoalId] = useState(task || defaults.goalId ? '' : goalId);
   const [segmentId, setSegmentId] = useState(
     task?.lifeSegmentId ?? defaults.lifeSegmentId ?? segments[0]?.id ?? ''
   );

@@ -7,9 +7,24 @@ import type { ActionResult } from '@/lib/action-result';
 import { cn } from '@/lib/utils';
 
 /**
+ * Placeholder for the amount field: the stored figure without trailing zeros,
+ * or nothing for a zero so the default "0.00" shows.
+ */
+export function tidyAmount(value: string | undefined): string | undefined {
+  if (value === undefined || value.trim() === '') return undefined;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n === 0) return undefined;
+  return String(n);
+}
+
+/**
  * A one-field form that posts an amount for a row: record spending on a budget
  * or update the measured value of a goal. The field is cleared after a
  * successful submit unless `keepValue` is set.
+ *
+ * The field starts empty. A stored figure is shown as the placeholder rather
+ * than pre-filled, because a pre-filled "80.00" cannot be replaced by typing
+ * on iPhone Safari, which does not let a number field select its text.
  */
 export function InlineAmountForm({
   action,
@@ -17,7 +32,7 @@ export function InlineAmountForm({
   name,
   label,
   submitLabel,
-  defaultValue,
+  current,
   placeholder = '0.00',
   min = 0,
   keepValue = false,
@@ -30,7 +45,8 @@ export function InlineAmountForm({
   /** Accessible name of the field, for example "Record spending for Groceries". */
   label: string;
   submitLabel: string;
-  defaultValue?: string;
+  /** The figure on record, shown greyed in the empty field. */
+  current?: string;
   placeholder?: string;
   min?: number;
   keepValue?: boolean;
@@ -57,8 +73,7 @@ export function InlineAmountForm({
           min={min}
           step="0.01"
           required
-          defaultValue={defaultValue}
-          placeholder={placeholder}
+          placeholder={tidyAmount(current) ?? placeholder}
           aria-label={label}
           aria-invalid={error ? true : undefined}
           className="h-7 w-28 text-xs"

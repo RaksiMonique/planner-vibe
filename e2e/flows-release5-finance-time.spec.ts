@@ -81,9 +81,18 @@ test('the monthly money review sets a figure, adds a repeating task and finishes
   const row = page.getByTestId('review-budget').filter({ hasText: name });
   await expect(row).toBeVisible();
 
-  await row.getByLabel(new RegExp(`^Spent on ${name}`)).fill('80');
+  const spent = row.getByLabel(new RegExp(`^Spent on ${name}`));
+  await spent.fill('80');
   await row.getByRole('button', { name: 'Set spent' }).click();
   await expect(row).toContainText('53% spent');
+  // The saved figure shows greyed as the placeholder, not pre-filled, so the
+  // next number typed never lands in front of or behind an "80.00".
+  await page.reload();
+  await expect(spent).toHaveValue('');
+  await expect(spent).toHaveAttribute('placeholder', '80');
+  await spent.fill('95');
+  await row.getByRole('button', { name: 'Set spent' }).click();
+  await expect(row).toContainText('63% spent');
 
   const taskTitle = `Fewer nights out ${stamp}`;
   await row.getByLabel(`New task for ${name}`).fill(taskTitle);
@@ -105,6 +114,6 @@ test('the monthly money review sets a figure, adds a repeating task and finishes
   // Reviewing the month in progress leaves the live counter alone.
   await page.goto('/finance');
   await expect(page.getByTestId('budget-row').filter({ hasText: name })).toContainText(
-    /80\.00 of .*150\.00/
+    /95\.00 of .*150\.00/
   );
 });

@@ -54,7 +54,7 @@ export function FinancialGoals({ goals, todayKey }: { goals: GoalRow[]; todayKey
                   name="currentValue"
                   label={`Update progress for ${g.title}`}
                   submitLabel="Update progress"
-                  defaultValue={String(toAmount(g.currentValue))}
+                  current={String(toAmount(g.currentValue))}
                   keepValue
                 />
               ) : (

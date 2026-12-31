@@ -275,7 +275,7 @@ export default async function FinanceReviewPage({ searchParams }: PageProps<'/fi
                               hidden={{ month: monthKey }}
                               label={`Spent on ${b.name} in ${label}`}
                               submitLabel="Set spent"
-                              defaultValue={f ? f.spent.toFixed(2) : undefined}
+                              current={f ? f.spent.toFixed(2) : undefined}
                               keepValue
                             />
                             <p className="text-muted-foreground text-xs">
